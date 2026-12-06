@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SutureAI 缝合训练动作事件分析平台</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --type-normal: #10b981;
+      --type-warning: #f59e0b;
+      --type-error: #ef4444;
+      --table-hover: #26354a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: white;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: white;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text-main);
+      border-color: #475569;
+    }
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    main {
+      flex: 1;
+      padding: 24px 32px;
+      max-width: 1680px;
+      margin: 0 auto;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Video Player Area */
+    .video-container {
+      position: relative;
+      background: black;
+      border-radius: 8px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .video-overlay-banner {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* Key Highlights Carousel / Pills */
+    .highlights-section {
+      background: #182234;
+      border-radius: 8px;
+      padding: 14px;
+      border: 1px solid #2d3d54;
+    }
+    .highlights-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .highlight-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      background: #253347;
+      border: 1px solid #374b67;
+      color: var(--text-main);
+    }
+    .chip:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: #2e415b;
+    }
+    .chip-time {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .chip-warning { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.1); }
+    .chip-error { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1); }
+
+    /* Timeline Table View */
+    .table-container {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 680px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+    th {
+      background: #182234;
+      padding: 12px 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #233044;
+      vertical-align: middle;
+    }
+    tr {
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+    tr:hover {
+      background: var(--table-hover);
+    }
+    tr.active-row {
+      background: #1e3a5f !important;
+      border-left: 3px solid var(--accent);
+    }
+
+    .time-badge {
+      font-family: monospace;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      padding: 3px 8px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .time-badge:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .badge-type {
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .badge-normal {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-error {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .filter-btn {
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 12px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Modal / Upload Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      width: 520px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .drop-zone {
+      border: 2px dashed #475569;
+      border-radius: 8px;
+      padding: 32px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin: 16px 0;
+      transition: all 0.2s;
+    }
+    .drop-zone:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .progress-box {
+      margin-top: 16px;
+      display: none;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #10b981);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-syringe"></i></div>
+      <div>
+        <div class="brand-title">SutureAI 缝合训练动作事件分析系统</div>
+        <div class="brand-sub">高密度 (5 FPS) 基础动作时序分割与重点回放平台</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="loadPresetSample('Z13N.mp4')">
+        <i class="fa-solid fa-folder-open"></i> 加载示例视频 (Z13N)
+      </button>
+      <button class="btn btn-primary" onclick="openUploadModal()">
+        <i class="fa-solid fa-cloud-arrow-up"></i> 上传新视频分析
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Video Player & Highlights -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <i class="fa-solid fa-film" style="color: var(--accent);"></i>
+          原视频回放与时序联动
+        </div>
+        <span id="video-name-badge" style="font-size: 13px; color: var(--text-muted);">Z13N.mp4 (05:04)</span>
+      </div>
+
+      <div class="video-container">
+        <video id="video-player" controls preload="auto">
+          <source src="/uploads/demo_Z13N.mp4" type="video/mp4">
+          您的浏览器不支持视频播放。
+        </video>
+        <div class="video-overlay-banner" id="current-action-hud">
+          <div class="pulse-dot"></div>
+          <span id="hud-text">准备就绪，点击下方时间点开始回放</span>
+        </div>
+      </div>
+
+      <!-- Highlights section (重点回放) -->
+      <div class="highlights-section">
+        <div class="highlights-title">
+          <i class="fa-solid fa-thumbtack" style="color: #f59e0b;"></i>
+          重点事件回放（点击快速跳转到关键动作）：
+        </div>
+        <div class="highlight-chips" id="highlight-chips-container">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Action Statistics -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px;">
+        <div style="background: #182234; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #233044;">
+          <div style="font-size: 12px; color: var(--text-muted);">正常步骤</div>
+          <div style="font-size: 20px; font-weight: 700; color: #34d399; margin-top: 4px;" id="stat-normal">0</div>
+        </div>
+        <div style="background: #182234; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #233044;">
+          <div style="font-size: 12px; color: var(--text-muted);">警告节点</div>
+          <div style="font-size: 20px; font-weight: 700; color: #fbbf24; margin-top: 4px;" id="stat-warning">0</div>
+        </div>
+        <div style="background: #182234; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #233044;">
+          <div style="font-size: 12px; color: var(--text-muted);">问题事件</div>
+          <div style="font-size: 20px; font-weight: 700; color: #f87171; margin-top: 4px;" id="stat-error">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Event Table Report -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <i class="fa-solid fa-list-check" style="color: var(--accent);"></i>
+          动作事件序列报告 (按时间顺序)
+        </div>
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="setFilter('全部', this)">全部</button>
+          <button class="filter-btn" onclick="setFilter('正常', this)">正常</button>
+          <button class="filter-btn" onclick="setFilter('警告', this)">警告</button>
+          <button class="filter-btn" onclick="setFilter('问题', this)">问题</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table id="events-table">
+          <thead>
+            <tr>
+              <th style="width: 100px;">视频时间</th>
+              <th style="width: 180px;">事件</th>
+              <th style="width: 80px;">类型</th>
+              <th>画面说明</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Upload Modal -->
+  <div class="modal-backdrop" id="upload-modal">
+    <div class="modal-card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 18px; font-weight: 600;">上传缝合视频进行 5 FPS 动作识别</h3>
+        <i class="fa-solid fa-xmark" style="cursor: pointer;" onclick="closeUploadModal()"></i>
+      </div>
+      
+      <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 32px; color: var(--accent); margin-bottom: 8px;"></i>
+        <div style="font-size: 14px; font-weight: 500;">点击或拖拽视频文件到此处</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">支持 MP4, AVI, MOV (一秒截取 5 帧深度 VLM 视觉识别)</div>
+        <input type="file" id="file-input" accept="video/*" style="display: none;" onchange="handleFileSelected(event)">
+      </div>
+
+      <div class="progress-box" id="upload-progress-box">
+        <div style="display: flex; justify-content: space-between; font-size: 13px;">
+          <span id="progress-status-text">正在处理...</span>
+          <span id="progress-percent-text">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+        <button class="btn btn-secondary" onclick="closeUploadModal()">取消</button>
+        <button class="btn btn-primary" id="btn-start-analyze" onclick="startUploadAndAnalyze()" disabled>
+          开始动作标注
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentEvents = [];
+    let currentFilter = '全部';
+    const video = document.getElementById('video-player');
+    const hudText = document.getElementById('hud-text');
+
+    // Load initial demo result
+    window.addEventListener('DOMContentLoaded', () => {
+      fetch('/uploads/demo_result.json')
+        .then(r => r.json())
+        .then(data => renderAll(data))
+        .catch(err => console.error('Demo data failed to load:', err));
+    });
+
+    function renderAll(data) {
+      currentEvents = data.events || [];
+      renderHighlights(data.key_events || []);
+      renderTable();
+      updateStats();
+    }
+
+    function renderHighlights(keyEvents) {
+      const container = document.getElementById('highlight-chips-container');
+      container.innerHTML = '';
+      
+      if (!keyEvents.length) {
+        container.innerHTML = '<span style="font-size: 12px; color: var(--text-muted);">暂无特殊重点事件</span>';
+        return;
+      }
+
+      keyEvents.forEach(item => {
+        const chip = document.createElement('div');
+        let typeClass = '';
+        if (item.type === '警告') typeClass = 'chip-warning';
+        if (item.type === '问题') typeClass = 'chip-error';
+
+        chip.className = `chip ${typeClass}`;
+        chip.innerHTML = `<span class="chip-time">${item.time}</span> <span>${item.event}</span>`;
+        chip.onclick = () => seekTo(item.time_sec, item.event);
+        container.appendChild(chip);
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('events-tbody');
+      tbody.innerHTML = '';
+
+      const filtered = currentEvents.filter(e => {
+        if (currentFilter === '全部') return true;
+        return e.type === currentFilter;
+      });
+
+      filtered.forEach((e, idx) => {
+        const tr = document.createElement('tr');
+        tr.id = `row-sec-${Math.floor(e.time_sec)}`;
+        
+        let badgeClass = 'badge-normal';
+        if (e.type === '警告') badgeClass = 'badge-warning';
+        if (e.type === '问题') badgeClass = 'badge-error';
+
+        tr.innerHTML = `
+          <td><span class="time-badge" onclick="event.stopPropagation(); seekTo(${e.time_sec}, '${e.event}')"><i class="fa-regular fa-circle-play"></i> ${e.time}</span></td>
+          <td style="font-weight: 600;">${e.event}</td>
+          <td><span class="badge-type ${badgeClass}">${e.type}</span></td>
+          <td style="color: #cbd5e1; line-height: 1.4;">${e.description}</td>
+        `;
+
+        tr.onclick = () => seekTo(e.time_sec, e.event);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateStats() {
+      let normal = 0, warning = 0, error = 0;
+      currentEvents.forEach(e => {
+        if (e.type === '正常') normal++;
+        else if (e.type === '警告') warning++;
+        else if (e.type === '问题') error++;
+      });
+      document.getElementById('stat-normal').innerText = normal;
+      document.getElementById('stat-warning').innerText = warning;
+      document.getElementById('stat-error').innerText = error;
+    }
+
+    function setFilter(type, btn) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTable();
+    }
+
+    function seekTo(sec, title) {
+      video.currentTime = sec;
+      video.play();
+      hudText.innerText = `[${formatTime(sec)}] ${title}`;
+      highlightCurrentRow(sec);
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function highlightCurrentRow(sec) {
+      document.querySelectorAll('#events-tbody tr').forEach(r => r.classList.remove('active-row'));
+      const activeSec = Math.floor(sec);
+      // Find closest event
+      let closestRow = null;
+      let minDiff = 9999;
+      currentEvents.forEach(e => {
+        const diff = Math.abs(e.time_sec - sec);
+        if (diff < minDiff && diff < 8) {
+          minDiff = diff;
+          closestRow = document.getElementById(`row-sec-${Math.floor(e.time_sec)}`);
+        }
+      });
+
+      if (closestRow) {
+        closestRow.classList.add('active-row');
+        closestRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // Video timeupdate sync
+    video.addEventListener('timeupdate', () => {
+      const cur = video.currentTime;
+      for (let i = currentEvents.length - 1; i >= 0; i--) {
+        if (cur >= currentEvents[i].time_sec) {
+          hudText.innerText = `[${currentEvents[i].time}] ${currentEvents[i].event} · ${currentEvents[i].description}`;
+          break;
+        }
+      }
+    });
+
+    // Upload & Analysis Logic
+    let selectedFile = null;
+    function openUploadModal() {
+      document.getElementById('upload-modal').style.display = 'flex';
+    }
+    function closeUploadModal() {
+      document.getElementById('upload-modal').style.display = 'none';
+      document.getElementById('upload-progress-box').style.display = 'none';
+    }
+
+    function handleFileSelected(e) {
+      if (e.target.files && e.target.files[0]) {
+        selectedFile = e.target.files[0];
+        document.getElementById('btn-start-analyze').disabled = false;
+        document.querySelector('.drop-zone div:first-of-type').innerText = `已选择: ${selectedFile.name}`;
+      }
+    }
+
+    function startUploadAndAnalyze() {
+      if (!selectedFile) return;
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const pBox = document.getElementById('upload-progress-box');
+      const pText = document.getElementById('progress-status-text');
+      const pPct = document.getElementById('progress-percent-text');
+      const pFill = document.getElementById('progress-fill');
+      pBox.style.display = 'block';
+      document.getElementById('btn-start-analyze').disabled = true;
+
+      pText.innerText = '正在上传视频...';
+      pPct.innerText = '10%';
+      pFill.style.width = '10%';
+
+      fetch('/api/v1/analyze-video', {
+        method: 'POST',
+        body: formData
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.task_id) {
+          pollTask(res.task_id);
+        }
+      })
+      .catch(err => {
+        pText.innerText = '上传失败: ' + err;
+      });
+    }
+
+    function pollTask(taskId) {
+      const pText = document.getElementById('progress-status-text');
+      const pPct = document.getElementById('progress-percent-text');
+      const pFill = document.getElementById('progress-fill');
+
+      const timer = setInterval(() => {
+        fetch(`/api/v1/tasks/${taskId}`)
+          .then(r => r.json())
+          .then(data => {
+            const pct = data.progress || 20;
+            pFill.style.width = pct + '%';
+            pPct.innerText = pct + '%';
+            pText.innerText = data.message || '分析中...';
+
+            if (data.status === 'completed') {
+              clearInterval(timer);
+              closeUploadModal();
+              if (data.video_url) {
+                video.src = data.video_url;
+                document.getElementById('video-name-badge').innerText = data.filename || '自定义视频';
+              }
+              renderAll(data.result);
+            } else if (data.status === 'failed') {
+              clearInterval(timer);
+              pText.innerText = '分析失败: ' + data.message;
+            }
+          });
+      }, 2000);
+    }
+
+    function loadPresetSample(filename) {
+      video.src = '/uploads/demo_Z13N.mp4';
+      document.getElementById('video-name-badge').innerText = filename + ' (05:04)';
+      fetch('/uploads/demo_result.json')
+        .then(r => r.json())
+        .then(data => renderAll(data));
+    }
+  </script>
+</body>
+</html>
